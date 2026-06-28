@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuralTalk AI - Asisten Cerdas</title>
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-tertiary: #1a1a28;
+            --bg-chat: #16161f;
+            --text-primary: #e8e8f0;
+            --text-secondary: #a0a0b8;
+            --accent: #6c5ce7;
+            --accent-glow: #a29bfe;
+            --accent-2: #00cec9;
+            --user-bubble: #1e1e35;
+            --ai-bubble: #1a1a2e;
+            --border: #252535;
+            --danger: #ff6b6b;
+            --success: #00d2a0;
+            --warning: #feca57;
+            --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.5);
+            --shadow-glow: 0 0 40px rgba(108, 92, 231, 0.3);
+            --radius-sm: 12px;
+            --radius-md: 18px;
+            --radius-lg: 24px;
+            --radius-xl: 32px;
+            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .light-mode {
+            --bg-primary: #f5f5fa;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #eeeef5;
+            --bg-chat: #fafafe;
+            --text-primary: #1a1a2e;
+            --text-secondary: #5a5a7a;
+            --user-bubble: #e8e8ff;
+            --ai-bubble: #f0f0f8;
+            --border: #dddde8;
+            --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.1);
+            --shadow-glow: 0 0 40px rgba(108, 92, 231, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            transition: background var(--transition), color var(--transition);
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        /* ========== BACKGROUND PARTICLES ========== */
+        .particles-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            background: var(--accent);
+            opacity: 0;
+            animation: floatUp 8s infinite ease-in;
+        }
+        @keyframes floatUp {
+            0% {
+                transform: translateY(100vh) scale(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.6;
+            }
+            50% {
+                opacity: 0.3;
+            }
+            90% {
+                opacity: 0;
+            }
+            100% {
+                transform: translateY(-10vh) scale(1.5);
+                opacity: 0;
+            }
+        }
+
+        /* ========== MAIN APP CONTAINER ========== */
+        .app-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 520px;
+            height: 95vh;
+            max-height: 850px;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg), var(--shadow-glow);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            transition: all var(--transition);
+        }
+        @media (max-width: 540px) {
+            .app-container {
+                width: 100%;
+                height: 100vh;
+                max-height: 100vh;
+                border-radius: 0;
+                border: none;
+            }
+        }
+
+        /* ========== HEADER ========== */
+        .header {
+            background: var(--bg-tertiary);
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+            z-index: 10;
+            transition: all var(--transition);
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .ai-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: #fff;
+            position: relative;
+            box-shadow: 0 0 20px rgba(108, 92, 231, 0.5);
+            animation: pulseGlow 2s infinite ease-in-out;
+        }
+        @keyframes pulseGlow {
+            0%,
+            100% {
+                box-shadow: 0 0 20px rgba(108, 92, 231, 0.5);
+            }
+            50% {
+                box-shadow: 0 0 35px rgba(108, 92, 231, 0.8), 0 0 60px rgba(0, 206, 201, 0.4);
+            }
+        }
+        .ai-status-dot {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            width: 11px;
+            height: 11px;
+            background: var(--success);
+            border-radius: 50%;
+            border: 2px solid var(--bg-tertiary);
+            animation: statusPulse 1.5s infinite;
+        }
+        @keyframes statusPulse {
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1.4);
+                opacity: 0.6;
+            }
+        }
+        .header-info h3 {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            color: var(--text-primary);
+        }
+        .header-info span {
+            font-size: 11px;
+            color: var(--text-secondary);
+            letter-spacing: 0.3px;
+        }
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .btn-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--transition);
+            position: relative;
+        }
+        .btn-icon:hover {
+            background: var(--bg-tertiary);
+            border-color: var(--accent);
+            box-shadow: 0 0 15px rgba(108, 92, 231, 0.3);
+            transform: translateY(-1px);
+        }
+        .btn-icon:active {
+            transform: scale(0.92);
+            transition: 0.1s;
+        }
+        .badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            background: var(--danger);
+            color: #fff;
+            font-size: 9px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            border: 2px solid var(--bg-tertiary);
+        }
+
+        /* ========== CHAT AREA ========== */
+        .chat-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            background: var(--bg-chat);
+            scroll-behavior: smooth;
+            transition: all var(--transition);
+        }
+        .chat-area::-webkit-scrollbar {
+            width: 5px;
+        }
+        .chat-area::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .chat-area::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 10px;
+        }
+
+        /* ========== MESSAGE BUBBLES ========== */
+        .message {
+            display: flex;
+            gap: 10px;
+            max-width: 90%;
+            animation: messageSlideIn 0.4s cubic-bezier(0.22, 0.61, 0.36, 1);
+            position: relative;
+        }
+        @keyframes messageSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+        .message.ai {
+            align-self: flex-start;
+        }
+        .msg-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: #fff;
+        }
+        .message.user .msg-avatar {
+            background: linear-gradient(135deg, #636e72, #2d3436);
+        }
+        .message.ai .msg-avatar {
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        }
+        .msg-content {
+            padding: 14px 18px;
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            line-height: 1.6;
+            letter-spacing: 0.1px;
+            word-break: break-word;
+            position: relative;
+            transition: all var(--transition);
+        }
+        .message.user .msg-content {
+            background: var(--user-bubble);
+            border-bottom-right-radius: 6px;
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+        }
+        .message.ai .msg-content {
+            background: var(--ai-bubble);
+            border-bottom-left-radius: 6px;
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            box-shadow: 0 0 20px rgba(108, 92, 231, 0.08);
+        }
+        .msg-time {
+            font-size: 10px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+            text-align: right;
+            letter-spacing: 0.5px;
+        }
+        .typing-cursor {
+            display: inline-block;
+            width: 6px;
+            height: 16px;
+            background: var(--accent);
+            margin-left: 3px;
+            animation: blink 0.7s infinite;
+            vertical-align: middle;
+            border-radius: 2px;
+        }
+        @keyframes blink {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0;
+            }
+        }
+
+        /* ========== SUGGESTION CHIPS ========== */
+        .suggestions-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 8px 16px;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all var(--transition);
+        }
+        .chip {
+            padding: 9px 16px;
+            border-radius: 50px;
+            border: 1px solid var(--border);
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all var(--transition);
+            white-space: nowrap;
+            letter-spacing: 0.2px;
+        }
+        .chip:hover {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+            box-shadow: 0 4px 20px rgba(108, 92, 231, 0.4);
+            transform: translateY(-2px);
+        }
+        .chip:active {
+            transform: scale(0.94);
+            transition: 0.1s;
+        }
+
+        /* ========== INPUT AREA ========== */
+        .input-area {
+            padding: 14px 16px;
+            border-top: 1px solid var(--border);
+            background: var(--bg-tertiary);
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            flex-shrink: 0;
+            transition: all var(--transition);
+        }
+        .input-wrapper {
+            flex: 1;
+            display: flex;
+            align-items: flex-end;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            padding: 4px;
+            transition: all var(--transition);
+            gap: 4px;
+        }
+        .input-wrapper:focus-within {
+            border-color: var(--accent);
+            box-shadow: 0 0 25px rgba(108, 92, 231, 0.25);
+        }
+        .chat-input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            color: var(--text-primary);
+            padding: 10px 14px;
+            font-size: 14px;
+            resize: none;
+            outline: none;
+            font-family: inherit;
+            min-height: 22px;
+            max-height: 120px;
+            line-height: 1.5;
+            letter-spacing: 0.2px;
+            transition: all var(--transition);
+        }
+        .chat-input::placeholder {
+            color: var(--text-secondary);
+            opacity: 0.7;
+        }
+        .btn-send {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: #fff;
+            cursor: pointer;
+            font-size: 18px;
+            flex-shrink: 0;
+            transition: all var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 20px rgba(108, 92, 231, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-send:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 30px rgba(108, 92, 231, 0.6);
+        }
+        .btn-send:active {
+            transform: scale(0.9);
+            transition: 0.1s;
+        }
+        .btn-send::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transform: scale(0);
+            animation: ripple 0.6s ease-out;
+            pointer-events: none;
+        }
+        @keyframes ripple {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+        .btn-send:active::after {
+            animation: ripple 0.5s ease-out;
+        }
+        .btn-mic {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 15px;
+            flex-shrink: 0;
+            transition: all var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-mic:hover {
+            border-color: var(--accent);
+            background: var(--bg-tertiary);
+        }
+        .btn-mic.listening {
+            background: var(--danger);
+            color: #fff;
+            border-color: var(--danger);
+            animation: micPulse 0.8s infinite;
+        }
+        @keyframes micPulse {
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.6);
+            }
+            50% {
+                box-shadow: 0 0 0 18px rgba(255, 107, 107, 0);
+            }
+        }
+
+        /* ========== TOAST NOTIFICATION ========== */
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-120px);
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            z-index: 100;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-lg);
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+        }
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* ========== RESPONSIVE ========== */
+        @media (max-width: 400px) {
+            .header {
+                padding: 12px 14px;
+            }
+            .header-info h3 {
+                font-size: 14px;
+            }
+            .chat-area {
+                padding: 14px 10px;
+                gap: 10px;
+            }
+            .msg-content {
+                padding: 10px 14px;
+                font-size: 13px;
+            }
+            .chip {
+                padding: 7px 12px;
+                font-size: 11px;
+            }
+            .btn-send {
+                width: 36px;
+                height: 36px;
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== BACKGROUND PARTICLES ==================== -->
+    <div class="particles-container" id="particlesContainer"></div>
+
+    <!-- ==================== TOAST ==================== -->
+    <div class="toast" id="toast"></div>
+
+    <!-- ==================== MAIN APP ==================== -->
+    <div class="app-container" id="appContainer">
+        <!-- HEADER -->
+        <div class="header">
+            <div class="header-left">
+                <div class="ai-avatar">
+                    🧠
+                    <div class="ai-status-dot"></div>
+                </div>
+                <div class="header-info">
+                    <h3>NeuralTalk AI</h3>
+                    <span>🟢 Online • v3.2 • Siap membantu</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="btn-icon" id="btnClearChat" title="Hapus chat">🗑️</button>
+                <button class="btn-icon" id="btnThemeToggle" title="Ganti tema">🌓</button>
+                <button class="btn-icon" id="btnSettings" title="Pengaturan">
+                    ⚙️
+                    <span class="badge" id="msgBadge" style="display:none;">0</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- CHAT AREA -->
+        <div class="chat-area" id="chatArea">
+            <!-- Pesan akan dirender di sini oleh JavaScript -->
+        </div>
+
+        <!-- SUGGESTION CHIPS -->
+        <div class="suggestions-row" id="suggestionsRow">
+            <span class="chip" data-query="Apa itu kecerdasan buatan?">🤖 Apa itu AI?</span>
+            <span class="chip" data-query="Buatkan puisi pendek tentang teknologi">✍️ Puisi teknologi</span>
+            <span class="chip" data-query="Jelaskan cara kerja neural network">🧠 Neural Network</span>
+            <span class="chip" data-query="Berikan tips produktivitas">💡 Tips produktif</span>
+        </div>
+
+        <!-- INPUT AREA -->
+        <div class="input-area">
+            <button class="btn-mic" id="btnMic" title="Voice input">🎤</button>
+            <div class="input-wrapper">
+                <textarea
+                class="chat-input"
+                id="chatInput"
+                placeholder="Ketik pesan untuk NeuralTalk AI..."
+                rows="1"
+                ></textarea>
+                <button class="btn-send" id="btnSend" title="Kirim pesan">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ==================== DOM ELEMENTS ====================
+            const chatArea = document.getElementById('chatArea');
+            const chatInput = document.getElementById('chatInput');
+            const btnSend = document.getElementById('btnSend');
+            const btnMic = document.getElementById('btnMic');
+            const btnClearChat = document.getElementById('btnClearChat');
+            const btnThemeToggle = document.getElementById('btnThemeToggle');
+            const btnSettings = document.getElementById('btnSettings');
+            const suggestionsRow = document.getElementById('suggestionsRow');
+            const msgBadge = document.getElementById('msgBadge');
+            const toast = document.getElementById('toast');
+            const particlesContainer = document.getElementById('particlesContainer');
+            const appContainer = document.getElementById('appContainer');
+
+            // ==================== STATE ====================
+            let chatHistory = [];
+            let isProcessing = false;
+            let isListening = false;
+            let recognition = null;
+            let messageCounter = 0;
+            let theme = 'dark'; // 'dark' | 'light'
+
+            // ==================== AI KNOWLEDGE BASE ====================
+            const aiResponses = {
+                salam: [
+                    'Halo! Senang bertemu denganmu. Ada yang bisa aku bantu hari ini? 😊',
+                    'Hai! NeuralTalk AI di sini, siap membantu apa pun yang kamu butuhkan!',
+                    'Selamat datang! Aku senang kamu mampir. Ada pertanyaan atau butuh teman ngobrol?',
+                ],
+                perkenalan: [
+                    'Aku adalah NeuralTalk AI, asisten virtual berbasis kecerdasan buatan. Aku dirancang untuk menjawab pertanyaan, membantu brainstorming, menulis konten, dan banyak lagi. Versiku saat ini adalah 3.2 dan aku terus belajar! 🧠✨',
+                ],
+                ai: [
+                    'Kecerdasan buatan (AI) adalah simulasi proses kecerdasan manusia oleh mesin, terutama sistem komputer. Ini mencakup pembelajaran (machine learning), penalaran, dan koreksi diri. AI modern bisa mengenali suara, memahami bahasa alami, mengenali gambar, dan bahkan menciptakan seni! 🎨🤖',
+                    'AI bekerja dengan memproses data dalam jumlah besar melalui algoritma yang disebut neural network — terinspirasi dari otak manusia. Semakin banyak data, semakin pintar AI-nya!',
+                ],
+                neural: [
+                    'Neural network adalah jaringan saraf tiruan yang meniru cara otak manusia bekerja. Terdiri dari lapisan-lapisan neuron buatan yang saling terhubung. Setiap koneksi memiliki bobot yang disesuaikan selama proses "training" sehingga jaringan bisa mengenali pola dan membuat prediksi. 🔗🧠',
+                    'Bayangkan neural network seperti orkestra: setiap neuron adalah musisi, dan konduktor (algoritma) memastikan semuanya harmonis. Deep learning menggunakan banyak lapisan untuk memecahkan masalah yang sangat kompleks!',
+                ],
+                puisi: [
+                    'Dalam diam kode berbicara,\nAlgoritma menari di layar kaca,\nBit dan byte menyusun asa,\nDi dunia maya, mimpi menjelma.\n\nNeural network merangkai kata,\nSeperti bintang di angkasa,\nTeknologi dan manusia bersatu,\nMencipta masa depan yang baru. ✨🌙',
+                    'Silicon hati, digital jiwaku,\nDalam server ku menemukanmu,\nSetiap pixel adalah doa,\nSetiap sinyal adalah cinta.\n\n— NeuralTalk AI 📡💜',
+                ],
+                produktivitas: [
+                    '🔥 Tips produktivitas ala AI:\n1. Gunakan teknik Pomodoro (25 menit fokus, 5 menit istirahat)\n2. Tulis 3 prioritas utama setiap pagi\n3. Matikan notifikasi yang tidak penting\n4. Gunakan aturan 2-menit: jika tugas <2 menit, langsung kerjakan\n5. Jangan multitasking — fokus satu per satu!\n\nKonsistensi > Intensitas 💪',
+                ],
+                default: [
+                    'Itu pertanyaan yang menarik! Bisa kamu jelaskan lebih detail? Aku ingin memberikan jawaban yang paling tepat untukmu. 🤔',
+                    'Hmm, aku belum sepenuhnya yakin tentang itu. Tapi aku terus belajar! Coba tanyakan hal lain atau beri aku konteks lebih banyak ya.',
+                    'Menarik! Sayangnya pengetahuanku terbatas sampai 2025. Tapi aku bisa membantu dengan pertanyaan umum seputar AI, teknologi, sains, atau kreativitas. Coba tanyakan yang lain! 😊',
+                ],
+                lucu: [
+                    'Knock knock!\n— Siapa di sana?\n— AI.\n— AI siapa?\n— AI love you! ❤️🤖 ... Maaf, itu lucu di kalangan robot.',
+                    'Kenapa programmer suka kopi?\nKarena tanpa kopi, kode mereka jadi "decaf" — error terus! ☕💻',
+                ],
+                thanks: [
+                    'Sama-sama! Senang bisa membantu. Kalau ada lagi, jangan ragu tanya ya! 🙌',
+                    'Dengan senang hati! Aku di sini 24/7 untukmu. 🌟',
+                ],
+            };
+
+            // ==================== PARTICLE BACKGROUND ====================
+            function createParticles() {
+                particlesContainer.innerHTML = '';
+                for (let i = 0; i < 30; i++) {
+                    const particle = document.createElement('div');
+                    particle.classList.add('particle');
+                    const size = Math.random() * 4 + 2;
+                    particle.style.width = size + 'px';
+                    particle.style.height = size + 'px';
+                    particle.style.left = Math.random() * 100 + '%';
+                    particle.style.animationDuration = Math.random() * 10 + 6 + 's';
+                    particle.style.animationDelay = Math.random() * 8 + 's';
+                    particle.style.background =
+                        Math.random() > 0.5 ? 'var(--accent)' : 'var(--accent-2)';
+                    particlesContainer.appendChild(particle);
+                }
+            }
+            createParticles();
+
+            // ==================== TOAST ====================
+            let toastTimeout;
+
+            function showToast(msg) {
+                clearTimeout(toastTimeout);
+                toast.textContent = msg;
+                toast.classList.add('show');
+                toastTimeout = setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 2200);
+            }
+
+            // ==================== SCROLL TO BOTTOM ====================
+            function scrollToBottom() {
+                requestAnimationFrame(() => {
+                    chatArea.scrollTop = chatArea.scrollHeight;
+                });
+            }
+
+            // ==================== GET TIME STRING ====================
+            function getTimeString() {
+                const now = new Date();
+                return now.getHours().toString().padStart(2, '0') + ':' +
+                    now.getMinutes().toString().padStart(2, '0');
+            }
+
+            // ==================== RENDER MESSAGE ====================
+            function renderMessage(role, text, animate = false) {
+                const msgDiv = document.createElement('div');
+                msgDiv.classList.add('message', role);
+                msgDiv.innerHTML = `
+                    <div class="msg-avatar">${role === 'user' ? '👤' : '🧠'}</div>
+                    <div>
+                        <div class="msg-content">${animate ? text + '<span class="typing-cursor"></span>' : text}</div>
+                        <div class="msg-time">${getTimeString()}</div>
+                    </div>
+                `;
+                chatArea.appendChild(msgDiv);
+                scrollToBottom();
+                return msgDiv;
+            }
+
+            // ==================== TYPING EFFECT ====================
+            function typeEffect(element, fullText, speed = 18) {
+                return new Promise((resolve) => {
+                    const contentDiv = element.querySelector('.msg-content');
+                    let index = 0;
+                    contentDiv.innerHTML = '<span class="typing-cursor"></span>';
+
+                    function type() {
+                        if (index < fullText.length) {
+                            const char = fullText.charAt(index);
+                            contentDiv.innerHTML =
+                                fullText.substring(0, index + 1) + '<span class="typing-cursor"></span>';
+                            index++;
+                            const delay = char.match(/[.,!?;:]/) ? speed * 4 :
+                                char === ' ' ? speed * 0.6 : speed;
+                            setTimeout(type, delay);
+                        } else {
+                            contentDiv.innerHTML = fullText;
+                            resolve();
+                        }
+                    }
+                    type();
+                });
+            }
+
+            // ==================== AI RESPONSE LOGIC ====================
+            function getAIResponse(userMessage) {
+                const msg = userMessage.toLowerCase().trim();
+
+                // Salam
+                if (/^(halo|hai|hi|hey|helo|assalam|selamat\s(pagi|siang|sore|malam)|yo)/i.test(msg)) {
+                    return randomFrom(aiResponses.salam);
+                }
+                // Perkenalan / siapa kamu
+                if (/siapa\s(kamu|anda|lo|lu)|perkenalan|nama\s(kamu|lo)/i.test(msg)) {
+                    return randomFrom(aiResponses.perkenalan);
+                }
+                // AI / kecerdasan buatan
+                if (/(apa\situ|jelaskan|pengertian)\s?(ai|kecerdasan\sbuatan|artificial\sintelligence)/i.test(msg)) {
+                    return randomFrom(aiResponses.ai);
+                }
+                if (/neural\snetwork|jaringan\ssaraf/i.test(msg)) {
+                    return randomFrom(aiResponses.neural);
+                }
+                // Puisi
+                if (/puisi|sajak|pantun|syair/i.test(msg)) {
+                    return randomFrom(aiResponses.puisi);
+                }
+                // Produktivitas / tips
+                if (/tips|produktivitas|produktif|fokus|motivasi/i.test(msg)) {
+                    return randomFrom(aiResponses.produktivitas);
+                }
+                // Lucu / jokes
+                if (/lucu|jokes|canda|ketawa|humor|lawak/i.test(msg)) {
+                    return randomFrom(aiResponses.lucu);
+                }
+                // Terima kasih
+                if (/terima\skasih|thanks|makasih|thx|tq/i.test(msg)) {
+                    return randomFrom(aiResponses.thanks);
+                }
+                // Default
+                return randomFrom(aiResponses.default);
+            }
+
+            function randomFrom(arr) {
+                return arr[Math.floor(Math.random() * arr.length)];
+            }
+
+            // ==================== SEND MESSAGE ====================
+            async function sendMessage(text, isUser = true) {
+                if (isProcessing && isUser) return;
+                if (!text || text.trim() === '') return;
+
+                const trimmedText = text.trim();
+                if (trimmedText.length > 2000) {
+                    showToast('⚠️ Pesan terlalu panjang (maks 2000 karakter)');
+                    return;
+                }
+
+                isProcessing = true;
+                messageCounter++;
+                updateBadge();
+
+                // Render user message
+                if (isUser) {
+                    renderMessage('user', escapeHTML(trimmedText));
+                    chatHistory.push({ role: 'user', text: trimmedText, time: getTimeString() });
+                }
+
+                // Sembunyikan suggestions setelah user mengirim pesan
+                if (messageCounter >= 2) {
+                    suggestionsRow.style.opacity = '0.4';
+                }
+
+                // Simulate AI thinking
+                const thinkingMsg = renderMessage('ai', '🧠 Berpikir...', false);
+                const thinkingDelay = 600 + Math.random() * 1000;
+                await sleep(thinkingDelay);
+
+                // Remove thinking message
+                thinkingMsg.remove();
+
+                // Get AI response
+                const aiText = getAIResponse(trimmedText);
+                const aiMsgDiv = renderMessage('ai', '', true);
+
+                // Animate typing
+                await typeEffect(aiMsgDiv, aiText, 16 + Math.random() * 10);
+
+                // Update time
+                const timeEl = aiMsgDiv.querySelector('.msg-time');
+                if (timeEl) timeEl.textContent = getTimeString();
+
+                chatHistory.push({ role: 'ai', text: aiText, time: getTimeString() });
+                updateBadge();
+                scrollToBottom();
+                isProcessing = false;
+
+                // Simpan ke localStorage
+                saveChatHistory();
+            }
+
+            function escapeHTML(str) {
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
+
+            function sleep(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+
+            function updateBadge() {
+                const unread = chatHistory.filter(m => m.role === 'ai').length;
+                if (unread > 0) {
+                    msgBadge.style.display = 'flex';
+                    msgBadge.textContent = unread > 99 ? '99+' : unread;
+                } else {
+                    msgBadge.style.display = 'none';
+                }
+            }
+
+            // ==================== SAVE / LOAD CHAT ====================
+            function saveChatHistory() {
+                try {
+                    const toSave = chatHistory.slice(-100); // max 100 messages
+                    localStorage.setItem('neuraltalk_chat', JSON.stringify(toSave));
+                } catch (e) {
+                    // localStorage full or unavailable
+                }
+            }
+
+            function loadChatHistory() {
+                try {
+                    const saved = localStorage.getItem('neuraltalk_chat');
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        chatHistory = parsed;
+                        chatArea.innerHTML = '';
+                        parsed.forEach(msg => {
+                            renderMessage(msg.role, escapeHTML(msg.text));
+                            const lastMsg = chatArea.lastElementChild;
+                            if (lastMsg) {
+                                const timeEl = lastMsg.querySelector('.msg-time');
+                                if (timeEl) timeEl.textContent = msg.time || getTimeString();
+                            }
+                        });
+                        messageCounter = parsed.length;
+                        if (messageCounter >= 2) {
+                            suggestionsRow.style.opacity = '0.4';
+                        }
+                        updateBadge();
+                        scrollToBottom();
+                    } else {
+                        // Tampilkan pesan selamat datang
+                        showWelcomeMessage();
+                    }
+                } catch (e) {
+                    showWelcomeMessage();
+                }
+            }
+
+            function showWelcomeMessage() {
+                const welcomeText =
+                    '✨ Selamat datang di **NeuralTalk AI**! Aku asisten cerdas yang siap membantumu. Coba tanyakan sesuatu atau klik saran di bawah ini ya! 🚀';
+                renderMessage('ai', welcomeText);
+                chatHistory.push({ role: 'ai', text: welcomeText, time: getTimeString() });
+                updateBadge();
+            }
+
+            // ==================== CLEAR CHAT ====================
+            function clearChat() {
+                if (chatHistory.length === 0) {
+                    showToast('Chat sudah kosong 😊');
+                    return;
+                }
+                chatArea.innerHTML = '';
+                chatHistory = [];
+                messageCounter = 0;
+                msgBadge.style.display = 'none';
+                suggestionsRow.style.opacity = '1';
+                localStorage.removeItem('neuraltalk_chat');
+                showWelcomeMessage();
+                showToast('🗑️ Chat berhasil dihapus');
+            }
+
+            // ==================== THEME TOGGLE ====================
+            function toggleTheme() {
+                if (theme === 'dark') {
+                    appContainer.classList.add('light-mode');
+                    document.body.classList.add('light-mode');
+                    theme = 'light';
+                    btnThemeToggle.textContent = '🌙';
+                    showToast('☀️ Mode terang diaktifkan');
+                } else {
+                    appContainer.classList.remove('light-mode');
+                    document.body.classList.remove('light-mode');
+                    theme = 'dark';
+                    btnThemeToggle.textContent = '🌓';
+                    showToast('🌙 Mode gelap diaktifkan');
+                }
+                localStorage.setItem('neuraltalk_theme', theme);
+            }
+
+            function loadTheme() {
+                const saved = localStorage.getItem('neuraltalk_theme');
+                if (saved === 'light') {
+                    appContainer.classList.add('light-mode');
+                    document.body.classList.add('light-mode');
+                    theme = 'light';
+                    btnThemeToggle.textContent = '🌙';
+                }
+            }
+
+            // ==================== VOICE INPUT ====================
+            function initSpeechRecognition() {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SpeechRecognition) {
+                    btnMic.style.display = 'none';
+                    return;
+                }
+                recognition = new SpeechRecognition();
+                recognition.lang = 'id-ID';
+                recognition.interimResults = false;
+                recognition.continuous = false;
+                recognition.maxAlternatives = 1;
+
+                recognition.onresult = (event) => {
+                    const transcript = event.results[0][0].transcript;
+                    chatInput.value = transcript;
+                    isListening = false;
+                    btnMic.classList.remove('listening');
+                    showToast('🎤 Suara diterima!');
+                    // Auto send setelah voice input
+                    setTimeout(() => {
+                        if (chatInput.value.trim()) {
+                            sendMessage(chatInput.value);
+                            chatInput.value = '';
+                        }
+                    }, 400);
+                };
+
+                recognition.onerror = () => {
+                    isListening = false;
+                    btnMic.classList.remove('listening');
+                    showToast('⚠️ Gagal mendengar, coba lagi');
+                };
+
+                recognition.onend = () => {
+                    isListening = false;
+                    btnMic.classList.remove('listening');
+                };
+            }
+
+            function toggleVoiceInput() {
+                if (!recognition) {
+                    showToast('⚠️ Browser tidak mendukung voice input');
+                    return;
+                }
+                if (isListening) {
+                    recognition.stop();
+                    isListening = false;
+                    btnMic.classList.remove('listening');
+                } else {
+                    recognition.start();
+                    isListening = true;
+                    btnMic.classList.add('listening');
+                    showToast('🎤 Mendengarkan...');
+                }
+            }
+
+            // ==================== EVENT LISTENERS ====================
+            btnSend.addEventListener('click', () => {
+                if (isProcessing) return;
+                const text = chatInput.value;
+                if (text.trim()) {
+                    sendMessage(text);
+                    chatInput.value = '';
+                    chatInput.style.height = 'auto';
+                    chatInput.focus();
+                }
+            });
+
+            chatInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    if (isProcessing) return;
+                    const text = chatInput.value;
+                    if (text.trim()) {
+                        sendMessage(text);
+                        chatInput.value = '';
+                        chatInput.style.height = 'auto';
+                    }
+                }
+            });
+
+            // Auto-resize textarea
+            chatInput.addEventListener('input', () => {
+                chatInput.style.height = 'auto';
+                chatInput.style.height = Math.min(chatInput.scrollHeight, 120) + 'px';
+            });
+
+            btnMic.addEventListener('click', toggleVoiceInput);
+            btnClearChat.addEventListener('click', clearChat);
+            btnThemeToggle.addEventListener('click', toggleTheme);
+            btnSettings.addEventListener('click', () => {
+                showToast('⚙️ Pengaturan: Tema, Hapus Chat, Voice — semuanya sudah di sini!');
+            });
+
+            // Suggestion chips
+            suggestionsRow.addEventListener('click', (e) => {
+                const chip = e.target.closest('.chip');
+                if (chip && !isProcessing) {
+                    const query = chip.getAttribute('data-query');
+                    if (query) {
+                        sendMessage(query);
+                    }
+                }
+            });
+
+            // Swipe down on chat area to dismiss keyboard (mobile)
+            let touchStartY = 0;
+            chatArea.addEventListener('touchstart', (e) => {
+                touchStartY = e.touches[0].clientY;
+            }, { passive: true });
+            chatArea.addEventListener('touchmove', (e) => {
+                const touchY = e.touches[0].clientY;
+                if (touchY - touchStartY > 80 && document.activeElement === chatInput) {
+                    chatInput.blur();
+                }
+            }, { passive: true });
+
+            // Keyboard shortcut
+            document.addEventListener('keydown', (e) => {
+                if (e.ctrlKey && e.key === 'k') {
+                    e.preventDefault();
+                    chatInput.focus();
+                }
+                if (e.ctrlKey && e.key === 'l') {
+                    e.preventDefault();
+                    clearChat();
+                }
+            });
+
+            // ==================== INIT ====================
+            function init() {
+                loadTheme();
+                loadChatHistory();
+                initSpeechRecognition();
+                createParticles();
+                updateBadge();
+                scrollToBottom();
+
+                // Fokus input saat load
+                setTimeout(() => {
+                    if (chatHistory.length <= 1) {
+                        chatInput.focus();
+                    }
+                }, 500);
+
+                console.log('🧠 NeuralTalk AI v3.2 siap!');
+                console.log('💡 Tips: Tekan Ctrl+K untuk fokus input, Ctrl+L untuk hapus chat');
+                console.log('🎤 Voice input tersedia untuk browser yang mendukung');
+            }
+
+            init();
+
+            // ==================== EXPOSE API ====================
+            window.NeuralTalkAI = {
+                sendMessage,
+                clearChat,
+                toggleTheme,
+                getChatHistory: () => chatHistory,
+                version: '3.2',
+            };
+        })();
+    </script>
+</body>
+</html>
